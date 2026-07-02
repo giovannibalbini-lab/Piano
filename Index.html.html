@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FitPlan PRO - Gestione Macronutrienti</title>
+    <style>
+        :root {
+            --primary-uomo: #1a365d;
+            --accent-uomo: #2b6cb0;
+            --bg-uomo: #ebf8ff;
+            --primary-donna: #702459;
+            --accent-donna: #b83280;
+            --bg-donna: #fdf2f8;
+            --text-dark: #2d3748;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #f7fafc;
+            color: var(--text-dark);
+            padding-bottom: 40px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a365d, #2c5282);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        header.donna-mode {
+            background: linear-gradient(135deg, #702459, #9f2a70);
+        }
+
+        h1 { font-size: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .subtitle { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .flex-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn-profile {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: white;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-profile.active[data-profile="uomo"] {
+            border-color: var(--accent-uomo);
+            color: var(--primary-uomo);
+            background: var(--bg-uomo);
+        }
+
+        .btn-profile.active[data-profile="donna"] {
+            border-color: var(--accent-donna);
+            color: var(--primary-donna);
+            background: var(--bg-donna);
+        }
+
+        .toggle-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toggle-label { font-size: 14px; font-weight: 600; }
+
+        /* Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e0;
+            transition: .3s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px; width: 18px;
+            left: 4px; bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent-uomo); }
+        .donna-mode input:checked + .slider { background-color: var(--accent-donna); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* MACRO BADGES */
+        .macro-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .macro-box {
+            background: #f7fafc;
+            padding: 8px 4px;
+            border-radius: 6px;
+            font-size: 11px;
+            border: 1px solid var(--border-color);
+        }
+        .macro-val { font-weight: bold; font-size: 13px; display: block; margin-top: 2px; }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: bold;
+            margin: 20px 0 10px 0;
+            color: #4a5568;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* PASTI CARD */
+        .pasto-card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+        .pasto-header {
+            background: #f8fafc;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .pasto-title { font-weight: bold; font-size: 14px; color: #2d3748; }
+        .pasto-kcal { font-size: 12px; color: #4a5568; font-weight: bold; background: #edf2f7; padding: 2px 8px; border-radius: 20px; }
+        .pasto-body { padding: 15px; }
+
+        .pasto-selectors {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .select-label { font-size: 11px; font-weight: bold; color: #718096; text-transform: uppercase; }
+
+        .select-v {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            background-color: #fff;
+            font-size: 13px;
+            color: #2d3748;
+            outline: none;
+        }
+
+        /* ALIMENTI LISTA */
+        .ingredient-list { list-style: none; }
+        .ingredient-list li {
+            padding: 8px 0;
+            border-bottom: 1px dashed #edf2f7;
+            font-size: 13px;
+        }
+        .ingredient-list li:last-child { border-bottom: none; }
+        
+        .ing-main-row {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        .ing-name { color: #2d3748; }
+        .ing-weight { font-weight: bold; color: #1a202c; }
+        
+        .ing-sub-macro {
+            font-size: 11px;
+            color: #718096;
+            display: flex;
+            gap: 8px;
+        }
+        .b-c { color: #dd6b20; font-weight: 500; }
+        .b-p { color: #3182ce; font-weight: 500; }
+        .b-g { color: #319795; font-weight: 500; }
+
+        /* CONVERTITORE */
+        .input-group { display: flex; gap: 8px; margin-top: 8px; }
+        .select-tool, .input-tool { padding: 8px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; }
+        .select-tool { flex: 1.5; }
+        .input-tool { flex: 1; text-align: center; }
+        .result-box { margin-top: 10px; background: #f7fafc; padding: 10px; border-radius: 6px; font-size: 13px; font-weight: bold; text-align: center; border: 1px dashed #cbd5e0; }
+
+        .uomo-text { color: var(--accent-uomo); }
+        .donna-text { color: var(--accent-donna); }
+    </style>
+</head>
+<body>
+
+    <header id="mainHeader">
+        <h1 id="headerTitle">FitPlan PRO</h1>
+        <div class="subtitle" id="headerSubtitle">Caricamento in corso...</div>
+    </header>
+
+    <div class="container">
+        
+        <div class="card">
+            <div class="flex-selector">
+                <button class="btn-profile active" data-profile="uomo" onclick="setProfile('uomo')">👨 UOMO (72 kg)</button>
+                <button class="btn-profile" data-profile="donna" onclick="setProfile('donna')">👩 DONNA (59 kg)</button>
+            </div>
+            <div class="toggle-container">
+                <span class="toggle-label">🏋️ Domani mi alleno alle 06:00?</span>
+                <label class="switch">
+                    <input type="checkbox" id="timingToggle" onchange="updatePlan()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="section-title">🎯 Target Macro Giornalieri</div>
+        <div class="card">
+            <div id="statusLabel" style="font-size:13px; font-weight:bold; margin-bottom:8px;">GIORNO OFF</div>
+            <div class="macro-summary">
+                <div class="macro-box">Calorie<span class="macro-val" id="mCal">-</span></div>
+                <div class="macro-box">Proteine<span class="macro-val" id="mPro">-</span></div>
+                <div class="macro-box">Grassi<span class="macro-val" id="mFat">-</span></div>
+                <div class="macro-box">Carbo<span class="macro-val" id="mCho">-</span></div>
+            </div>
+        </div>
+
+        <div class="section-title">🍽️ Diario dei Pasti Dinamico</div>
+
+        <div class="pasto-card" id="cardPreWk" style="display:none;">
+            <div class="pasto-header">
+                <span class="pasto-title">⚡ Pre-Workout (Ore 05:30)</span>
+                <span class="pasto-kcal">~40 kcal</span>
+            </div>
+            <div class="pasto-body">
+                <ul class="ingredient-list">
+                    <li>
+                        <div class="ing-main-row"><span class="ing-name">Caffè espresso amaro + 1/2 Banana</span><span class="ing-weight">1 porzione</span></div>
+                        <div class="ing-sub-macro"><span>Calorie: ~40 kcal</span> | <span class="b-c">C: 9g</span> <span class="b-p">P: 0.5g</span> <span class="b-g">G: 0g</span></div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="pasto-card">
+            <div class="pasto-header">
+                <span class="pasto-title" id="lblColazioneTitle">🥣 Colazione</span>
+                <span class="pasto-kcal" id="kcalColazione">-</span>
+            </div>
+            <div class="pasto-body">
+                <div class="pasto-selectors">
+                    <span class="select-label">Scegli lo Stile di Colazione:</span>
+                    <select class="select-v" id="selectColazione" onchange="renderPasti()">
+                        <option value="porridge">🥣 Porridge / Pancake d'Avena Dolce</option>
+                        <option value="pane">🥖 Pane / Fette Biscottate e Marmellata</option>
+                        <option value="cereali">🌾 Cereali Classici (Corn Flakes semplici)</option>
+                        <option value="salata">🥑 Sostituzione Salata (Avocado Toast)</option>
+                    </select>
+                </div>
+                <ul class="ingredient-list" id="listColazione"></ul>
+            </div>
+        </div>
+
+        <div class="pasto-card">
+            <div class="pasto-header">
+                <span class="pasto-title">🍗 Pranzo</span>
+                <span class="pasto-kcal" id="kcalPranzo">-</span>
+            </div>
+            <div class="pasto-body">
+                <div class="pasto-selectors">
+                    <span class="select-label">Scegli la variante di Carboidrati/Legumi:</span>
+                    <select class="select-v" id="selectPranzoCarbo" onchange="renderPasti()">
+                        <option value="risobas">Riso Basmati / Bianco</option>
+                        <option value="pastasem">Pasta di Semola</option>
+                        <option value="pastaint">Pasta Integrale</option>
+                        <option value="panecom">Pane Comune / Toast</option>
+                        <option value="paneint">Pane Integrale</option>
+                        <option value="patate">Patate Crude (Lesse / Airfryer)</option>
+                        <option value="legumi">🫘 Variante Legumi (Ceci/Fagioli + Riso)</option>
+                    </select>
+                </div>
+                <ul class="ingredient-list" id="listPranzo"></ul>
+            </div>
+        </div>
+
+        <div class="pasto-card">
+            <div class="pasto-header">
+                <span class="pasto-title">🥪 Spuntino</span>
+                <span class="pasto-kcal" id="kcalSpuntino">-</span>
+            </div>
+            <div class="pasto-body">
+                <ul class="ingredient-list" id="listSpuntino"></ul>
+            </div>
+        </div>
+
+        <div class="pasto-card">
+            <div class="pasto-header">
+                <span class="pasto-title" id="lblCenaTitle">🌙 Cena</span>
+                <span class="pasto-kcal" id="kcalCena">-</span>
+            </div>
+            <div class="pasto-body">
+                <div class="pasto-selectors">
+                    <span class="select-label">1. Scegli Fonte di Carboidrati:</span>
+                    <select class="select-v" id="selectCenaCarbo" onchange="renderPasti()">
+                        <option value="risobas">Riso Basmati / Bianco</option>
+                        <option value="pastasem">Pasta di Semola</option>
+                        <option value="pastaint">Pasta Integrale</option>
+                        <option value="panecom">Pane Comune / Toast</option>
+                        <option value="paneint">Pane Integrale</option>
+                        <option value="patate">Patate Crude (Lesse / Airfryer)</option>
+                    </select>
+
+                    <span class="select-label" style="margin-top: 4px;">2. Scegli Fonte Proteica (Secondo):</span>
+                    <select class="select-v" id="selectCenaProteina" onchange="renderPasti()">
+                        <option value="salmone">🐟 Salmone Fresco / Sgombro</option>
+                        <option value="spada">🦈 Pesce Spada / Tonno Fresco</option>
+                        <option value="magro">🐠 Pesce Bianco Magro (Orata/Branzino/Merluzzo)</option>
+                        <option value="pollo">🐓 Petto di Pollo / Tacchino / Vitello Magro</option>
+                        <option value="rossa">🥩 Carne Rossa Magra (Filetto/Scamone/Burger)</option>
+                        <option value="uova">🍳 Combo Uova (Intere + Albume)</option>
+                    </select>
+                </div>
+                <ul class="ingredient-list" id="listCena"></ul>
+            </div>
+        </div>
+
+        <div class="pasto-card" id="cardPreNanna">
+            <div class="pasto-header">
+                <span class="pasto-title">🥛 Pre-Nanna Strutturato</span>
+                <span class="pasto-kcal">~208 kcal</span>
+            </div>
+            <div class="pasto-body">
+                <ul class="ingredient-list" id="listPreNanna"></ul>
+            </div>
+        </div>
+
+        <div class="section-title">⚖️ Convertitore Automatico Crudo ➜ Cotto</div>
+        <div class="card">
+            <div class="input-group">
+                <select class="select-tool" id="toolFonte" onchange="calculateConversion()">
+                    <option value="2.5">Riso Basmati / Bianco (x2.5)</option>
+                    <option value="2.0">Pasta Comune / Integrale (x2.0)</option>
+                    <option value="1.0">Patate Bollite / Lesse (x1.0)</option>
+                    <option value="0.7">Patate al Forno / Airfryer (x0.7)</option>
+                </select>
+                <input type="number" class="input-tool" id="toolGrammi" value="100" oninput="calculateConversion()">
+                <span style="align-self: center; font-size:13px; font-weight:bold;">g</span>
+            </div>
+            <div class="result-box" id="toolResult">-</div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentProfile = 'uomo';
+
+        const db = {
+            uomo: {
+                title: "FitPlan PRO - Uomo V6", subtitle: "Massa Muscolare Pulita &bull; 72 kg",
+                on: { kcal: 2788, pro: 160, fat: 72, cho: 375 },
+                off: { kcal: 2488, pro: 160, fat: 72, cho: 300 }
+            },
+            donna: {
+                title: "FitPlan PRO - Donna V4-FULL", subtitle: "Ricomposizione Corporea Avanzata &bull; 59 kg",
+                on: { kcal: 2050, pro: 115, fat: 55, cho: 275 },
+                off: { kcal: 1750, pro: 115, fat: 55, cho: 200 }
+            }
+        };
+
+        function createIngHtml(name, weight, c, p, g) {
+            return `<li>
+                <div class="ing-main-row"><span class="ing-name">${name}</span><span class="ing-weight">${weight}</span></div>
+                <div class="ing-sub-macro"><span class="b-c">Carbo: ${c}g</span> | <span class="b-p">Pro: ${p}g</span> | <span class="b-g">Fat: ${g}g</span></div>
+            </li>`;
+        }
+
+        function setProfile(p) {
+            currentProfile = p;
+            document.querySelectorAll('.btn-profile').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.btn-profile[data-profile="${p}"]`).classList.add('active');
+            
+            if(p === 'donna') {
+                document.getElementById('mainHeader').classList.add('donna-mode');
+                document.body.classList.add('donna-mode');
+            } else {
+                document.getElementById('mainHeader').classList.remove('donna-mode');
+                document.body.classList.remove('donna-mode');
+            }
+            
+            document.getElementById('headerTitle').innerHTML = db[p].title;
+            document.getElementById('headerSubtitle').innerHTML = db[p].subtitle;
+            updatePlan();
+        }
+
+        function updatePlan() {
+            const isTomorrowWk = document.getElementById('timingToggle').checked;
+            const pData = db[currentProfile];
+
+            if (isTomorrowWk) {
+                document.getElementById('statusLabel').innerHTML = `⚡ GIORNO ON (Spinta Energetica)`;
+                document.getElementById('statusLabel').className = currentProfile === 'uomo' ? 'uomo-text' : 'donna-text';
+                document.getElementById('mCal').innerText = pData.on.kcal + " kcal";
+                document.getElementById('mPro').innerText = pData.on.pro + 'g';
+                document.getElementById('mFat').innerText = pData.on.fat + 'g';
+                document.getElementById('mCho').innerText = pData.on.cho + 'g';
+                document.getElementById('cardPreWk').style.display = 'block';
+                document.getElementById('lblColazioneTitle').innerText = "💪 Colazione Post-Workout";
+                document.getElementById('lblCenaTitle').innerText = "🔥 Cena di Ricarica Serale";
+            } else {
+                document.getElementById('statusLabel').innerHTML = `🛑 GIORNO OFF (Riposo e Recupero)`;
+                document.getElementById('statusLabel').className = '';
+                document.getElementById('mCal').innerText = pData.off.kcal + " kcal";
+                document.getElementById('mPro').innerText = pData.off.pro + 'g';
+                document.getElementById('mFat').innerText = pData.off.fat + 'g';
+                document.getElementById('mCho').innerText = pData.off.cho + 'g';
+                document.getElementById('cardPreWk').style.display = 'none';
+                document.getElementById('lblColazioneTitle').innerText = "🥣 Colazione Standard";
+                document.getElementById('lblCenaTitle').innerText = "🌙 Cena di Controllo";
+            }
+
+            document.getElementById('cardPreNanna').style.display = currentProfile === 'uomo' ? 'block' : 'none';
+            renderPasti();
+        }
+
+        function renderPasti() {
+            const isON = document.getElementById('timingToggle').checked;
+            const colStyle = document.getElementById('selectColazione').value;
+            const pranzoCarbo = document.getElementById('selectPranzoCarbo').value;
+            const cenaCarbo = document.getElementById('selectCenaCarbo').value;
+            const cenaProteina = document.getElementById('selectCenaProteina').value;
+
+            // --- 1. COLAZIONE ---
+            const listCol = document.getElementById('listColazione');
+            listCol.innerHTML = '';
+            
+            if (currentProfile === 'uomo') {
+                document.getElementById('kcalColazione').innerText = isON ? "~601 kcal" : "~475 kcal";
+                if (colStyle === 'porridge') {
+                    listCol.innerHTML += createIngHtml("Fiocchi d'Avena", isON ? "80g" : "60g", isON ? 54 : 40, 10, 6);
+                    listCol.innerHTML += createIngHtml("Albumi d'uovo liquidi (cotti)", "150g", 0, 16, 0);
+                    listCol.innerHTML += createIngHtml("Marmellata", isON ? "30g" : "20g", isON ? 18 : 12, 0, 0);
+                    listCol.innerHTML += createIngHtml(isON ? "Banana (1 frutto)" : "Mela o Pera", isON ? "100g" : "150g", isON ? 23 : 20, 1, 0);
+                    listCol.innerHTML += createIngHtml("Burro d'Arachidi", isON ? "10g" : "12g", 2, 3, isON ? 5 : 6);
+                } else if (colStyle === 'pane') {
+                    listCol.innerHTML += createIngHtml("Pane o Fette Rigate", isON ? "110g" : "85g", isON ? 60 : 46, 9, 1);
+                    listCol.innerHTML += createIngHtml("Albumi d'uovo liquidi (cotti)", "150g", 0, 16, 0);
+                    listCol.innerHTML += createIngHtml("Marmellata", isON ? "45g" : "30g", isON ? 27 : 18, 0, 0);
+                    listCol.innerHTML += createIngHtml("Burro d'Arachidi", "10g", 2, 3, 5);
+                } else if (colStyle === 'cereali') {
+                    listCol.innerHTML += createIngHtml("Corn Flakes semplici", isON ? "90g" : "70g", isON ? 75 : 59, 6, 1);
+                    listCol.innerHTML += createIngHtml("Albumi d'uovo liquidi (cotti)", "150g", 0, 16, 0);
+                    listCol.innerHTML += createIngHtml(isON ? "Mela o Arancia" : "Mela o Mirtilli", isON ? "150g" : "120g", isON ? 20 : 15, 1, 0);
+                    listCol.innerHTML += createIngHtml("Burro d'Arachidi", "10g", 2, 3, 5);
+                } else if (colStyle === 'salata') {
+                    listCol.innerHTML += createIngHtml("Pane da toast bianco/int.", isON ? "110g" : "85g", isON ? 55 : 42, 9, 2);
+                    listCol.innerHTML += createIngHtml("Uovo Intero (1 pezzo)", "60g", 0, 7, 6);
+                    listCol.innerHTML += createIngHtml("Albume liquido (in padella)", "120g", 0, 13, 0);
+                    listCol.innerHTML += createIngHtml("Avocado Fresco (polpa)", isON ? "45g" : "50g", 3, 1, isON ? 7 : 8);
+                    if(isON) listCol.innerHTML += createIngHtml("Mela o Arancia", "150g", 20, 1, 0);
+                }
+            } else { // DONNA
+                document.getElementById('kcalColazione').innerText = isON ? "~450 kcal" : "~400 kcal";
+                if (colStyle === 'porridge') {
+                    listCol.innerHTML += createIngHtml("Fiocchi d'Avena", isON ? "60g" : "45g", isON ? 40 : 30, 7, 4);
+                    listCol.innerHTML += createIngHtml("Yogurt Greco 0%", "150g", 6, 15, 0);
+                    listCol.innerHTML += createIngHtml("Marmellata", isON ? "20g" : "15g", isON ? 12 : 9, 0, 0);
+                    listCol.innerHTML += createIngHtml(isON ? "Banana" : "Mela o Pera", isON ? "100g" : "150g", isON ? 23 : 20, 1, 0);
+                    listCol.innerHTML += createIngHtml("Burro d'Arachidi", "10g", 2, 3, 5);
+                } else if (colStyle === 'pane') {
+                    listCol.innerHTML += createIngHtml("Pane Integrale / Fette", isON ? "80g" : "60g", isON ? 40 : 30, 6, 1);
+                    listCol.innerHTML += createIngHtml("Yogurt Greco 0%", "150g", 6, 15, 0);
+                    listCol.innerHTML += createIngHtml("Marmellata", isON ? "35g" : "25g", isON ? 21 : 15, 0, 0);
+                    listCol.innerHTML += createIngHtml("Burro d'Arachidi", "10g", 2, 3, 5);
+                } else if (colStyle === 'cereali') {
+                    listCol.innerHTML += createIngHtml("Corn Flakes semplici", isON ? "70g" : "50g", isON ? 59 : 42, 5, 0.5);
+                    listCol.innerHTML += createIngHtml("Yogurt Greco 0%", "150g", 6, 15, 0);
+                    listCol.innerHTML += createIngHtml("Mela, Arancia o Kiwi", isON ? "120g" : "100g", isON ? 16 : 13, 1, 0);
+                    listCol.innerHTML += createIngHtml("Burro d'Arachidi", "10g", 2, 3, 5);
+                } else if (colStyle === 'salata') {
+                    listCol.innerHTML += createIngHtml("Pane da toast (integrale)", isON ? "85g" : "60g", isON ? 42 : 30, 6, 1);
+                    listCol.innerHTML += createIngHtml("Uovo Intero (1 pezzo)", "60g", 0, 7, 6);
+                    listCol.innerHTML += createIngHtml("Albume liquido (in padella)", "120g", 0, 13, 0);
+                    listCol.innerHTML += createIngHtml("Avocado Fresco (polpa)", isON ? "30g" : "35g", 2, 0.5, isON ? 4.5 : 5);
+                    if(isON) listCol.innerHTML += createIngHtml("Arancia o Kiwi", "100g", 13, 0.5, 0);
+                }
+            }
+
+            // --- 2. PRANZO ---
+            const listPranz = document.getElementById('listPranzo');
+            listPranz.innerHTML = '';
+            let pranzoGrammiCarbo = 0;
+            let polloPeso = currentProfile === 'uomo' ? "150g" : "120g";
+            let pPro = currentProfile === 'uomo' ? 35 : 28;
+            let olioPranzo = currentProfile === 'uomo' ? "15g" : "10g";
+            let pFat = currentProfile === 'uomo' ? 15 : 10;
+
+            document.getElementById('kcalPranzo').innerText = isON ? (currentProfile === 'uomo' ? "~675 kcal" : "~550 kcal") : (currentProfile === 'uomo' ? "~600 kcal" : "~500 kcal");
+
+            if (pranzoCarbo !== 'legumi') {
+                if (currentProfile === 'uomo') {
+                    if (pranzoCarbo === 'risobas' || pranzoCarbo === 'pastasem') pranzoGrammiCarbo = isON ? 105 : 85;
+                    else if (pranzoCarbo === 'pastaint') pranzoGrammiCarbo = isON ? 110 : 90;
+                    else if (pranzoCarbo === 'panecom') pranzoGrammiCarbo = isON ? 135 : 110;
+                    else if (pranzoCarbo === 'paneint') pranzoGrammiCarbo = isON ? 150 : 120;
+                    else if (pranzoCarbo === 'patate') pranzoGrammiCarbo = isON ? 400 : 330;
+                } else { 
+                    if (pranzoCarbo === 'risobas' || pranzoCarbo === 'pastasem') pranzoGrammiCarbo = isON ? 85 : 65;
+                    else if (pranzoCarbo === 'pastaint') pranzoGrammiCarbo = isON ? 90 : 70;
+                    else if (pranzoCarbo === 'panecom') pranzoGrammiCarbo = isON ? 110 : 85;
+                    else if (pranzoCarbo === 'paneint') pranzoGrammiCarbo = isON ? 120 : 95;
+                    else if (pranzoCarbo === 'patate') pranzoGrammiCarbo = isON ? 300 : 240;
+                }
+
+                let carboLabel = document.getElementById('selectPranzoCarbo').options[document.getElementById('selectPranzoCarbo').selectedIndex].text;
+                let cValue = pranzoCarbo === 'patate' ? Math.round(pranzoGrammiCarbo * 0.2) : Math.round(pranzoGrammiCarbo * 0.75);
+                
+                listPranz.innerHTML += createIngHtml(carboLabel + " (a crudo)", pranzoGrammiCarbo + "g", cValue, Math.round(pranzoGrammiCarbo*0.08), 0);
+                listPranz.innerHTML += createIngHtml("Petto di Pollo / Tacchino ai ferri", polloPeso, 0, pPro, 1);
+                listPranz.innerHTML += createIngHtml("Olio Extravergine d'Oliva", olioPranzo, 0, 0, pFat);
+            } else {
+                let risoG = currentProfile === 'uomo' ? (isON ? 65 : 45) : (isON ? 50 : 30);
+                let polloG = currentProfile === 'uomo' ? "110g" : "80g";
+                let polloP = currentProfile === 'uomo' ? 25 : 18;
+
+                listPranz.innerHTML += createIngHtml("Riso Basmati / Farro crudo", risoG + "g", Math.round(risoG*0.77), Math.round(risoG*0.07), 0);
+                listPranz.innerHTML += createIngHtml("Ceci o Fagioli in scatola (scolati)", "150g", 25, 9, 2);
+                listPranz.innerHTML += createIngHtml("Pollo / Tacchino magro macinato", polloG, 0, polloP, 1);
+                listPranz.innerHTML += createIngHtml("Olio Extravergine d'Oliva", olioPranzo, 0, 0, pFat);
+            }
+            listPranz.innerHTML += createIngHtml("Zucchine, finocchi o verdure verdi", "200g", 6, 2, 0);
+
+            // --- 3. SPUNTINO ---
+            const listSpunt = document.getElementById('listSpuntino');
+            listSpunt.innerHTML = '';
+            if (currentProfile === 'uomo') {
+                document.getElementById('kcalSpuntino').innerText = isON ? "~457 kcal" : "~350 kcal";
+                listSpunt.innerHTML += createIngHtml("Pane da toast (Bianco/Integrale)", isON ? "80g" : "60g", isON ? 44 : 33, 6, 1);
+                listSpunt.innerHTML += createIngHtml("Fesa di Tacchino / Bresaola", isON ? "100g" : "80g", 0, isON ? 24 : 20, 1);
+                listSpunt.innerHTML += createIngHtml("Mela o Frutta fresca di stagione", "150g", 20, 0.5, 0);
+            } else { 
+                document.getElementById('kcalSpuntino').innerText = isON ? "~300 kcal" : "~200 kcal";
+                if (isON) {
+                    listSpunt.innerHTML += createIngHtml("Pane Integrale o da toast", "50g", 25, 4, 0.5);
+                    listSpunt.innerHTML += createIngHtml("Fesa di Tacchino / Bresaola", "70g", 0, 17, 0.5);
+                    listSpunt.innerHTML += createIngHtml("Arancia, kiwi o frutti di bosco", "150g", 18, 1, 0);
+                } else {
+                    listSpunt.innerHTML += createIngHtml("Yogurt Greco 0%", "150g", 6, 15, 0);
+                    listSpunt.innerHTML += createIngHtml("Gallette di riso o mais", "20g", 16, 1.5, 0);
+                    listSpunt.innerHTML += createIngHtml("Mandorle o Noci sgusciate", "5g", 0.5, 1, 3.5);
+                }
+            }
+
+            // --- 4. CENA ---
+            const listCen = document.getElementById('listCena');
+            listCen.innerHTML = '';
+            let cenaGrammiCarbo = 0;
+
+            document.getElementById('kcalCena').innerText = isON ? (currentProfile === 'uomo' ? "~865 kcal" : "~600 kcal") : (currentProfile === 'uomo' ? "~785 kcal" : "~550 kcal");
+
+            if (currentProfile === 'uomo') {
+                if (cenaCarbo === 'risobas' || cenaCarbo === 'pastasem') cenaGrammiCarbo = isON ? 125 : 95;
+                else if (cenaCarbo === 'pastaint') cenaGrammiCarbo = isON ? 130 : 100;
+                else if (cenaCarbo === 'panecom') cenaGrammiCarbo = isON ? 160 : 125;
+                else if (cenaCarbo === 'paneint') cenaGrammiCarbo = isON ? 180 : 140;
+                else if (cenaCarbo === 'patate') cenaGrammiCarbo = isON ? 520 : 330;
+            } else { 
+                if (cenaCarbo === 'risobas' || cenaCarbo === 'pastasem') cenaGrammiCarbo = isON ? 85 : 65;
+                else if (cenaCarbo === 'pastaint') cenaGrammiCarbo = isON ? 90 : 70;
+                else if (cenaCarbo === 'panecom') cenaGrammiCarbo = isON ? 110 : 85;
+                else if (cenaCarbo === 'paneint') cenaGrammiCarbo = isON ? 120 : 95;
+                else if (cenaCarbo === 'patate') cenaGrammiCarbo = isON ? 300 : 240;
+            }
+
+            let cenaCarboLabel = document.getElementById('selectCenaCarbo').options[document.getElementById('selectCenaCarbo').selectedIndex].text;
+            let cCenaValue = cenaCarbo === 'patate' ? Math.round(cenaGrammiCarbo * 0.2) : Math.round(cenaGrammiCarbo * 0.75);
+            listCen.innerHTML += createIngHtml(cenaCarboLabel + " (a crudo)", cenaGrammiCarbo + "g", cCenaValue, Math.round(cenaGrammiCarbo*0.07), 0);
+
+            let secondoNome = currentProfile === 'uomo' ? "180g" : "130g";
+            let sPro = currentProfile === 'uomo' ? 40 : 30;
+            let olioCenaG = 0;
+
+            if (cenaProteina === 'salmone') {
+                listCen.innerHTML += createIngHtml("Filetto di Salmone fresco / Sgombro", secondoNome, 0, sPro, currentProfile==='uomo'? 22 : 16);
+                olioCenaG = currentProfile === 'uomo' ? 14 : 10;
+            } else if (cenaProteina === 'spada') {
+                listCen.innerHTML += createIngHtml("Pesce Spada / Tonno Fresco", secondoNome, 0, sPro, currentProfile==='uomo'? 8 : 6);
+                olioCenaG = currentProfile === 'uomo' ? 24 : 15;
+            } else if (cenaProteina === 'magro') {
+                listCen.innerHTML += createIngHtml("Pesce Bianco Magro (Orata/Branzino/Merluzzo)", secondoNome, 0, sPro, 1);
+                olioCenaG = currentProfile === 'uomo' ? 31 : 22;
+            } else if (cenaProteina === 'pollo') {
+                listCen.innerHTML += createIngHtml("Petto di Pollo / Tacchino / Tagli magri vitello", secondoNome, 0, sPro, 1.5);
+                olioCenaG = currentProfile === 'uomo' ? 31 : 22;
+            } else if (cenaProteina === 'rossa') {
+                listCen.innerHTML += createIngHtml("Carne Rossa Magra (Scamone/Filetto/Burger magro)", secondoNome, 0, sPro, 4);
+                olioCenaG = currentProfile === 'uomo' ? 31 : 22;
+            } else if (cenaProteina === 'uova') {
+                if (currentProfile === 'uomo') {
+                    listCen.innerHTML += createIngHtml("Uova intere (3 pezzi) + Albume liquido (100g)", "Porzione Uomo", 1, 32, 18);
+                    olioCenaG = 9;
+                } else {
+                    listCen.innerHTML += createIngHtml("Uova intere (2 pezzi) + Albume liquido (50g)", "Porzione Donna", 0.5, 20, 12);
+                    olioCenaG = 5;
+                }
+            }
+            listCen.innerHTML += createIngHtml("Olio Extravergine d'Oliva (a crudo)", olioCenaG + "g", 0, 0, olioCenaG);
+            listCen.innerHTML += createIngHtml("Finocchi, asparagi o verdure drenanti", "200g", 5, 2, 0);
+
+            // --- 5. PRE-NANNA ---
+            if (currentProfile === 'uomo') {
+                const listPN = document.getElementById('listPreNanna');
+                listPN.innerHTML = '';
+                listPN.innerHTML += createIngHtml("Fiocchi di Latte magri (0.4% grassi)", "100g", 3, 13, 0.4);
+                listPN.innerHTML += createIngHtml("Mandorle o Noci sgusciate", "12g", 1, 2.5, 8);
+            }
+
+            calculateConversion();
+        }
+
+        function calculateConversion() {
+            const coeff = parseFloat(document.getElementById('toolFonte').value);
+            const grammi = parseFloat(document.getElementById('toolGrammi').value) || 0;
+            const risultato = Math.round(grammi * coeff);
+            
+            let tipo = "cotto nel piatto";
+            if(coeff === 0.7) tipo = "cotto in Airfryer / Forno (più asciutto)";
+            if(coeff === 1.0) tipo = "cotto (il peso non varia)";
+
+            document.getElementById('toolResult').innerText = `Peso stimato: ${risultato} g ${tipo}`;
+        }
+
+        setProfile('uomo');
+    </script>
+</body>
+</html>
